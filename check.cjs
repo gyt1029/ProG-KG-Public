@@ -1,0 +1,25 @@
+'use strict'
+const assert=require('node:assert/strict'),fs=require('node:fs')
+const {build,serialize}=require('./build.cjs'),{clean,issues,grade,dedup,classify}=require('./rules.cjs')
+const d=build()
+assert.equal(fs.readFileSync(__dirname+'/demo.js','utf8').replace(/\r\n/g,'\n'),serialize())
+assert(d.synthetic && d.studies.length===6 && d.edges.length===12)
+assert.equal(new Set(d.edges.map(r=>r.id)).size,12)
+assert.equal(d.edges.reduce((n,r)=>n+r.multiplicity,0),13)
+for(const r of d.edges){
+ assert(/^SIM-E\d\d$/.test(r.id)&&d.studies.some(s=>s.study_id===r.study_id))
+ assert(d.factors.includes(r.factor)&&d.outcomes.includes(r.outcome))
+ assert.equal(issues(r).length,0)
+}
+assert.deepEqual([...new Set(d.edges.map(e=>e.quality[0]))].sort(),['A','B','C','D'])
+assert.equal(d.edges[7].ci_low,null)
+assert.equal(d.edges[7].quality[0],'D')
+const r={metric:'OR',estimate:0,ci_low:-1,ci_high:2,p:'=0',flags:[]}
+clean(r)
+assert.equal(r.estimate,null)
+assert.equal(r.p,'')
+assert.equal(grade(r,{},false)[0],'U')
+assert.equal(classify({title:'A systematic review',scope:'',design:''},false).secondary,true)
+const rows=dedup([{id:'a',v:1},{id:'b',v:1}],{},'test',[])
+assert(rows.length===2&&rows.every(x=>x.possible_duplicate))
+console.log('PASS v1.5.1 · synthetic data, links, deduplication, statistics and grades')
