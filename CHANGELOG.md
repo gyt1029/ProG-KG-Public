@@ -1,5 +1,9 @@
 # Changes
 
+## v1.5.3
+
+Adds aggregate exploration, distinct publication counts within each pair, design and grade distributions, neighborhood browsing and filtered aggregate JSON export. Based on the v1.5.0 research snapshot.
+
 ## v1.5.1
 
-First independent public software preview. Adds a bilingual interactive graph, search, study and quality filters, synthetic JSON export, reproducible sample generation and automated validation. The public history begins with this version. Research data and identifier corrections remain separate.
+First public software preview using synthetic examples.

@@ -2,23 +2,32 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="ProG KG · Interactive stroke prognosis knowledge graph with synthetic data only.">
-<title>ProG KG · Interactive demo</title>
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="ProG KG · Aggregated stroke prognosis knowledge graph">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<title>ProG KG · v1.5.3</title>
 <link rel="stylesheet" href="style.css">
 <header><div class="wrap top">
-<strong><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><path d="M6 20L21 6 30 26Z" fill="none" stroke="#149d91" stroke-width="2.4"/><circle cx="6" cy="20" r="5"/><circle cx="21" cy="6" r="5"/><circle cx="30" cy="26" r="5" fill="#0e958c"/></svg>ProG KG</strong><small>v1.5.1</small>
-<div class="spacer"></div><button id="language">English</button><a href="https://github.com/gyt1029/ProG-KG-Public">GitHub ↗</a>
+<strong><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><path d="M6 20L21 6 30 26Z" fill="none" stroke="#149d91" stroke-width="2.4"/><circle cx="6" cy="20" r="5"/><circle cx="21" cy="6" r="5"/><circle cx="30" cy="26" r="5" fill="#0e958c"/></svg>ProG KG</strong><small>v1.5.3</small>
+<div class="spacer"></div><a href="https://github.com/gyt1029/ProG-KG-Public" target="_blank" rel="noopener">GitHub ↗</a><button id="language">English</button>
 </div></header>
 <main class="wrap">
-<div class="intro"><div><div class="tag" data-t="tag"></div><h1 data-t="title"></h1><p data-t="about"></p></div><div id="stats"></div></div>
-<div class="bar"><input type="search" id="search"><select id="study"></select><select id="quality"></select><button id="clear" data-t="reset"></button></div>
-<div class="grid"><section><div class="line"><h2 data-t="map"></h2><span id="select"></span></div><p data-t="help"></p>
-<div id="graph"><svg id="links" viewBox="0 0 600 360" preserveAspectRatio="none" aria-hidden="true"></svg><div id="left"></div><div id="right"></div></div>
-<div class="legend"><span data-t="predictor"></span><span data-t="outcome"></span></div></section>
-<section><div class="line"><h2 id="count" aria-live="polite"></h2><button id="export" data-t="save"></button></div>
-<div id="list"></div></section></div>
-<details><summary data-t="guide"></summary><p data-t="explain"></p></details>
-<footer data-t="foot"></footer>
+<div class="intro"><div><div class="tag" data-t="tag"></div><h1 data-t="title"></h1><p data-t="sub"></p></div><div id="stats"></div></div>
+<div class="bar"><input type="search" id="search"><select id="sort"></select><select id="grade"></select><select id="design"></select><button id="clear" data-t="reset"></button></div>
+<div class="summary" id="summary"></div>
+<div class="grid"><section>
+<div class="line"><h2 data-t="map"></h2><div><button id="back" data-t="back"></button> <button id="home" data-t="home"></button></div></div>
+<div class="line pick"><select id="F"></select><span>→</span><select id="O"></select></div>
+<p id="graphnote"></p>
+<div id="graph"><svg id="links" viewBox="0 0 600 420" preserveAspectRatio="none" aria-hidden="true"></svg><div id="left"></div><div id="right"></div></div>
+<div id="nav" class="line"><button id="prev">‹</button><span id="hint"></span><button id="next">›</button></div>
+</section>
+<section><div class="line"><h2 id="count" aria-live="polite"></h2><button id="export" data-t="export"></button></div>
+<p id="context"></p><div id="breakdown"></div><div id="list"></div>
+<div class="line paging"><button id="before">‹</button><span id="page"></span><button id="after">›</button></div></section></div>
+<details><summary data-t="how"></summary><p data-t="guide"></p></details>
+<footer data-t="footer"></footer>
 </main>
-<script src="demo.js"></script><script src="app.js"></script>
+
+<script src="graph.js"></script><script src="app.js"></script>
 </html>

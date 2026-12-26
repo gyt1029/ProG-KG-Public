@@ -1,46 +1,35 @@
 'use strict'
-const {classify,dedup,clean,grade}=require('./rules.cjs')
-const fs=require('node:fs')
-const factors=['基线评分','影像指数','时间间隔','灌注指标','侧支评分','实验室指标']
-const outcomes=['功能恢复','影像变化','随访事件','住院结局']
-const designs=['队列','登记','试验','观察性','前瞻性','系统综述']
-const studies=designs.map((design,i)=>({
-  study_id:'SIM-S0'+(i+1),...classify({scope:'模拟人群',design,title:i===5?'Synthetic systematic review':''},false)
-}))
-// Invented scenarios only. The last two columns are synthetic source positions and model labels.
-const examples=[
- [0,0,0,'OR',1.32,1.07,1.64,'=0.012',1,'已调整'],
- [0,1,1,'HR',0.84,0.63,1.12,'=0.24',2,'已调整'],
- [1,0,2,'RR',1.17,1.02,1.34,'=0.026',3,'未调整'],
- [1,2,1,'OR',0.78,null,null,'',4,'已调整'],
- [2,0,3,'OR',0.92,0.77,1.10,'=0.36',5,'模型3'],
- [2,3,2,'',null,null,null,'',6,''],
- [3,1,0,'RR',1.41,1.08,1.84,'=0.01',7,'已调整'],
- [3,3,4,'HR',1.25,1.31,1.64,'',8,'未调整'],
- [4,0,4,'OR',0.73,0.55,0.97,'=0.031',9,'模型3'],
- [4,2,5,'RR',0.96,0.67,1.37,'=0.82',10,'汇总'],
- [5,2,3,'',null,null,null,'',11,''],
- [5,3,5,'OR',1.12,0.89,1.41,'=0.33',12,'汇总'],
- [0,0,0,'OR',1.32,1.07,1.64,'=0.012',1,'已调整']
-]
-function build(){
- const anchors={},links=[]
- const raw=examples.map(([f,o,s,metric,estimate,ci_low,ci_high,p,pos,model],i)=>{
-  const id='SIM-E'+String(i+1).padStart(2,'0')
-  anchors[id]=['synthetic-position-'+pos]
-  return {id,study_id:studies[s].study_id,factor:factors[f],outcome:outcomes[o],metric,
-   estimate,ci_low,ci_high,p,model,flags:[],aligned:true,relation:estimate===null?'关联线索':'数值估计'}
- })
- const edges=dedup(raw,anchors,'synthetic',links)
- for(const e of edges){
-  clean(e)
-  const s=studies.find(s=>s.study_id===e.study_id)
-  // Simulate a resolvable source for the grading example without issuing a real identifier.
-  e.quality=grade(e,{...s,doi:'SIMULATED'},true)
+const fs=require('node:fs'),assert=require('node:assert/strict')
+const types=['observational_candidate','secondary_analysis','trial_candidate','randomized_trial_candidate','meta_analysis','systematic_review','review_candidate','case_report_series','protocol','unclassified']
+const grades=['A','B','C','D']
+function aggregate(rows){
+ const factors=[],outcomes=[],pairs=new Map(),papers=new Map()
+ function index(labels,v){
+  assert(typeof v==='string'&&v.length>0&&v.length<=80&&!/10\.\d{4,9}\/|PMC\d+|PMID|[RS][0-9a-f]{12}|https?:|\w+@[\w.-]+\.[a-z]{2,}|[<>\r\n]/i.test(v), 'Review vocabulary before building')
+  if(!labels.includes(v))labels.push(v)
+  return labels.indexOf(v)
  }
- return {version:'1.5.1',synthetic:true,factors,outcomes,studies,edges}
+ for(const r of rows){
+  const f=index(factors,r.factor),o=index(outcomes,r.target||r.outcome),key=f+':'+o
+  const type=types.indexOf(r.study_type),grade=grades.indexOf(r.quality[0])
+  assert(type>=0&&grade>=0&&r.study_id)
+  if(papers.has(r.study_id))assert.equal(papers.get(r.study_id),type)
+  papers.set(r.study_id,type)
+  if(!pairs.has(key))pairs.set(key,{f,o,groups:new Map()})
+  const {groups}=pairs.get(key)
+  if(!groups.has(type))groups.set(type,{papers:new Set(),counts:[0,0,0,0],byGrade:grades.map(()=>new Set())})
+  const group=groups.get(type)
+  group.papers.add(r.study_id)
+  group.counts[grade]++
+  group.byGrade[grade].add(r.study_id)
+ }
+ const data=Array.from(pairs.values(),({f,o,groups})=>[f,o,Array.from(groups,([type,g])=>[type,g.papers.size,...g.counts,...g.byGrade.map(s=>s.size)])])
+ return {version:'1.5.3',factors,outcomes,types,grades,publications:papers.size,records:rows.length,data}
 }
-const serialize=()=> 'const demo = '+JSON.stringify(build(),null,2)+';\n'
-if(require.main===module)fs.writeFileSync(__dirname+'/demo.js',serialize())
-module.exports={build,serialize}
+if(require.main===module){
+ if(!process.argv[2])throw Error('Pass an external JSON file containing reviewed structured rows')
+ const result=aggregate(JSON.parse(fs.readFileSync(process.argv[2],'utf8')))
+ fs.writeFileSync(__dirname+'/graph.js','const graphData = '+JSON.stringify(result)+';\n')
+}
+module.exports={aggregate}
 
